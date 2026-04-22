@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { LeaveRequest } from "@/types/database";
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function GET() {
   const user = await requireUser().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -24,16 +26,28 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  if (!body?.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
-    return NextResponse.json({ error: "Datum is verplicht" }, { status: 400 });
+  const startDate = body?.start_date;
+  const endDate = body?.end_date;
+  if (!ISO_DATE.test(startDate ?? "") || !ISO_DATE.test(endDate ?? "")) {
+    return NextResponse.json(
+      { error: "Begin- en einddatum zijn verplicht" },
+      { status: 400 },
+    );
+  }
+  if (endDate < startDate) {
+    return NextResponse.json(
+      { error: "Einddatum mag niet vóór begindatum liggen" },
+      { status: 400 },
+    );
   }
 
   const { data, error } = await supabaseAdmin()
     .from("rooster_leave_requests")
     .insert({
       employee_id: user.employeeId,
-      date: body.date,
-      reason: body.reason?.trim() || null,
+      start_date: startDate,
+      end_date: endDate,
+      notes: body.notes?.trim() || null,
       status: "pending",
     })
     .select("*")

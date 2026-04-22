@@ -34,20 +34,26 @@ export async function PATCH(
     return NextResponse.json({ error: error?.message ?? "Niet gevonden" }, { status: 400 });
   }
 
-  // Bij goedkeuring: verwijder bestaande shifts van deze medewerker op die datum
+  // Bij goedkeuring: verwijder shifts van deze medewerker in de range
   // in alle bestaande roosters (draft én published).
   if (body.status === "approved") {
     await db
       .from("rooster_shifts")
       .delete()
       .eq("employee_id", leave.employee_id)
-      .eq("date", leave.date);
+      .gte("date", leave.start_date)
+      .lte("date", leave.end_date);
   }
 
-  const dateLabel = new Date(`${leave.date}T00:00:00`).toLocaleDateString(
-    "nl-NL",
-    { day: "numeric", month: "long" },
-  );
+  const fmt = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString("nl-NL", {
+      day: "numeric",
+      month: "long",
+    });
+  const dateLabel =
+    leave.start_date === leave.end_date
+      ? fmt(leave.start_date)
+      : `${fmt(leave.start_date)} – ${fmt(leave.end_date)}`;
   sendPushTo([leave.employee_id], {
     title:
       body.status === "approved"

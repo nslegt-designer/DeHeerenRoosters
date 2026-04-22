@@ -44,15 +44,11 @@ export function LeaveRequestsClient({ initial }: { initial: LeaveRequest[] }) {
             >
               <div>
                 <p className="text-sm font-medium tabular-nums">
-                  {new Date(`${r.date}T00:00:00`).toLocaleDateString("nl-NL", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "long",
-                  })}
+                  {formatRange(r.start_date, r.end_date)}
                 </p>
-                {r.reason ? (
+                {r.notes ? (
                   <p className="text-xs text-[color:var(--clr-text-muted)]">
-                    {r.reason}
+                    {r.notes}
                   </p>
                 ) : null}
               </div>
@@ -86,6 +82,21 @@ export function LeaveRequestsClient({ initial }: { initial: LeaveRequest[] }) {
   );
 }
 
+function formatRange(start: string, end: string): string {
+  const s = new Date(`${start}T00:00:00`);
+  const e = new Date(`${end}T00:00:00`);
+  const opts: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+  };
+  if (start === end) return s.toLocaleDateString("nl-NL", opts);
+  return `${s.toLocaleDateString("nl-NL", opts)} – ${e.toLocaleDateString(
+    "nl-NL",
+    opts,
+  )}`;
+}
+
 function StatusBadge({ status }: { status: LeaveRequest["status"] }) {
   const label = { pending: "Wacht", approved: "Goedgekeurd", rejected: "Afgewezen" }[status];
   const cls = {
@@ -108,10 +119,14 @@ function AddLeaveModal({
   onClose: () => void;
   onAdded: (r: LeaveRequest) => void;
 }) {
-  const [date, setDate] = useState("");
-  const [reason, setReason] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const rangeInvalid = Boolean(startDate && endDate && endDate < startDate);
+  const disabled = submitting || !startDate || !endDate || rangeInvalid;
 
   async function submit() {
     setSubmitting(true);
@@ -119,7 +134,11 @@ function AddLeaveModal({
     const res = await fetch("/api/leave-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date, reason }),
+      body: JSON.stringify({
+        start_date: startDate,
+        end_date: endDate,
+        notes,
+      }),
     });
     setSubmitting(false);
     if (!res.ok) {
@@ -142,27 +161,52 @@ function AddLeaveModal({
       >
         <h2 className="text-lg font-medium">Nieuwe aanvraag</h2>
         <div className="mt-4 space-y-3">
-          <div>
-            <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
-              Datum
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="input-dark tabular-nums"
-              required
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
+                Van
+              </label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setStartDate(v);
+                  if (!endDate || endDate < v) setEndDate(v);
+                }}
+                className="input-dark tabular-nums w-full"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
+                Tot en met
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="input-dark tabular-nums w-full"
+                required
+              />
+            </div>
           </div>
+          {rangeInvalid ? (
+            <p className="text-xs text-[color:var(--clr-danger)]">
+              Einddatum ligt vóór begindatum.
+            </p>
+          ) : null}
           <div>
             <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
-              Reden (optioneel)
+              Notities (optioneel)
             </label>
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="input-dark"
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input-dark min-h-[72px] resize-y"
               placeholder="bijv. bruiloft, doktersafspraak"
+              rows={3}
             />
           </div>
           {error ? (
@@ -175,7 +219,7 @@ function AddLeaveModal({
             <button
               type="button"
               onClick={submit}
-              disabled={submitting || !date}
+              disabled={disabled}
               className="btn-primary disabled:opacity-60"
             >
               {submitting ? "Versturen…" : "Aanvraag versturen"}

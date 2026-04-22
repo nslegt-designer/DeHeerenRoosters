@@ -98,18 +98,11 @@ export function AanvragenClient({
                     <div>
                       <p className="text-sm font-medium">{emp?.name ?? "?"}</p>
                       <p className="text-xs text-[color:var(--clr-text-muted)] tabular-nums">
-                        {new Date(`${r.date}T00:00:00`).toLocaleDateString(
-                          "nl-NL",
-                          {
-                            weekday: "long",
-                            day: "numeric",
-                            month: "long",
-                          },
-                        )}
+                        {formatLeaveRange(r.start_date, r.end_date)}
                       </p>
-                      {r.reason ? (
-                        <p className="mt-1 text-xs italic text-[color:var(--clr-text-muted)]">
-                          {r.reason}
+                      {r.notes ? (
+                        <p className="mt-1 text-xs italic text-[color:var(--clr-text-muted)] whitespace-pre-wrap">
+                          {r.notes}
                         </p>
                       ) : null}
                     </div>
@@ -208,6 +201,21 @@ export function AanvragenClient({
       </section>
     </main>
   );
+}
+
+function formatLeaveRange(start: string, end: string): string {
+  const s = new Date(`${start}T00:00:00`);
+  const e = new Date(`${end}T00:00:00`);
+  const opts: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  };
+  if (start === end) return s.toLocaleDateString("nl-NL", opts);
+  return `${s.toLocaleDateString("nl-NL", opts)} – ${e.toLocaleDateString(
+    "nl-NL",
+    opts,
+  )}`;
 }
 
 function StatusPill({ status }: { status: string }) {

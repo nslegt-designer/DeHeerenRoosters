@@ -71,8 +71,9 @@ export interface DayOverride {
 export interface LeaveRequest {
   id: string;
   employee_id: string;
-  date: string;
-  reason: string | null;
+  start_date: string;
+  end_date: string;
+  notes: string | null;
   status: LeaveStatus;
   reviewed_by: string | null;
   reviewed_at: string | null;

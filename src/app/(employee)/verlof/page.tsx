@@ -14,7 +14,7 @@ export default async function VerlofPage() {
     .from("rooster_leave_requests")
     .select("*")
     .eq("employee_id", session.user.employeeId)
-    .order("date", { ascending: false })
+    .order("start_date", { ascending: false })
     .returns<LeaveRequest[]>();
 
   return <LeaveRequestsClient initial={data ?? []} />;
