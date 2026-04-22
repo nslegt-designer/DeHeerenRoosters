@@ -23,6 +23,7 @@ export function EmployeeNav({ userName }: { userName?: string | null }) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               className={`flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] ${
                 active
                   ? "text-[color:var(--clr-accent)]"
