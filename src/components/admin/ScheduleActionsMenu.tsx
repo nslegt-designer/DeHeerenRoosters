@@ -60,6 +60,12 @@ export function ScheduleActionsMenu({
   }
 
   async function handleRefillClick() {
+    if (
+      !confirm(
+        "Reset deze week naar het standaardrooster? Handmatige aanpassingen aan shifts gaan verloren.",
+      )
+    )
+      return;
     setOpen(false);
     await onRefill();
   }
@@ -108,7 +114,7 @@ export function ScheduleActionsMenu({
                     />
                   }
                   label="Rooster verversen"
-                  sub="Vul ontbrekende shifts aan uit vaste patronen"
+                  sub="Reset naar standaardrooster uit vaste patronen"
                   onClick={handleRefillClick}
                   disabled={refilling}
                 />

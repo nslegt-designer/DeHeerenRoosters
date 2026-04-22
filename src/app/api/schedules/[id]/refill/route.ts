@@ -9,9 +9,9 @@ import type {
   Employee,
 } from "@/types/database";
 
-// Vul ontbrekende shifts aan vanuit de huidige vaste weekpatronen.
-// Bestaande shifts worden NIET overschreven — alleen dagen/medewerkers
-// zonder shift krijgen er een bij.
+// Reset naar standaardrooster: vervangt alle shifts in deze week met de
+// huidige vaste weekpatronen. Handmatige aanpassingen aan bestaande
+// shifts gaan verloren — dat is bewust, want dit is een "reset".
 export async function POST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -35,7 +35,7 @@ export async function POST(
   }
   const schedule = schedRes.data;
 
-  const [empRes, patRes, existingRes] = await Promise.all([
+  const [empRes, patRes] = await Promise.all([
     db
       .from("rooster_employees")
       .select("id")
@@ -46,18 +46,20 @@ export async function POST(
       .select("*")
       .eq("is_active", true)
       .returns<DefaultPattern[]>(),
-    db
-      .from("rooster_shifts")
-      .select("employee_id, date")
-      .eq("schedule_id", id)
-      .returns<Pick<Shift, "employee_id" | "date">[]>(),
   ]);
 
   const activeIds = new Set((empRes.data ?? []).map((e) => e.id));
   const patterns = (patRes.data ?? []).filter((p) => activeIds.has(p.employee_id));
-  const existing = new Set(
-    (existingRes.data ?? []).map((s) => `${s.employee_id}|${s.date}`),
-  );
+
+  const del = await db
+    .from("rooster_shifts")
+    .delete()
+    .eq("schedule_id", id)
+    .select("id");
+  if (del.error) {
+    return NextResponse.json({ error: del.error.message }, { status: 500 });
+  }
+  const removed = del.data?.length ?? 0;
 
   const weekDate = new Date(`${schedule.week_start}T00:00:00`);
   const newShifts: Partial<Shift>[] = [];
@@ -69,7 +71,6 @@ export async function POST(
     const dow = offset;
     for (const p of patterns) {
       if (p.day_of_week !== dow) continue;
-      if (existing.has(`${p.employee_id}|${dateStr}`)) continue;
       newShifts.push({
         schedule_id: id,
         employee_id: p.employee_id,
@@ -82,7 +83,7 @@ export async function POST(
   }
 
   if (newShifts.length === 0) {
-    return NextResponse.json({ shifts: [], added: 0 });
+    return NextResponse.json({ shifts: [], added: 0, removed });
   }
 
   const ins = await db
@@ -95,5 +96,9 @@ export async function POST(
     return NextResponse.json({ error: ins.error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ shifts: ins.data ?? [], added: ins.data?.length ?? 0 });
+  return NextResponse.json({
+    shifts: ins.data ?? [],
+    added: ins.data?.length ?? 0,
+    removed,
+  });
 }
