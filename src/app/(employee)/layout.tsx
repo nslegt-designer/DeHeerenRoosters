@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { EmployeeNav } from "@/components/layout/EmployeeNav";
@@ -13,6 +14,15 @@ export default async function EmployeeLayout({
 
   return (
     <div className="min-h-dvh pb-24">
+      <header className="mx-auto max-w-xl px-5 pt-8">
+        <Image
+          src="/logo.svg"
+          alt="Café De Heeren"
+          width={160}
+          height={64}
+          priority
+        />
+      </header>
       {children}
       <InstallPrompt />
       <EmployeeNav userName={session.user.name} />

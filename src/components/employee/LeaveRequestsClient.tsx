@@ -17,7 +17,7 @@ export function LeaveRequestsClient({ initial }: { initial: LeaveRequest[] }) {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-8">
+    <main className="mx-auto max-w-xl px-5 pt-6 pb-8">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Verlof</p>
