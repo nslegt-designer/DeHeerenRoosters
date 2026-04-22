@@ -117,7 +117,9 @@ export function MySchedule({
           <p className="eyebrow">Mijn rooster</p>
           <h1 className="mt-2 text-2xl font-medium">
             {greeting ? `${greeting}, ` : ""}
-            {me?.name?.split(" ")[0] ?? "daar"}
+            <span style={{ color: me?.color ?? "var(--clr-accent)" }}>
+              {me?.name?.split(" ")[0] ?? "daar"}
+            </span>
           </h1>
         </div>
         <div className="mt-2">
