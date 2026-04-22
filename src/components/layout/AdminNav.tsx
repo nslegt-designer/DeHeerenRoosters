@@ -48,13 +48,15 @@ export function AdminNav({
       {/* Desktop sidebar */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[color:var(--clr-border)] bg-[color:var(--clr-bg)] px-4 py-6 z-30">
         <div className="mb-8 px-2">
-          <Image
-            src="/logo.svg"
-            alt="Café De Heeren"
-            width={160}
-            height={64}
-            priority
-          />
+          <Link href="/admin" aria-label="Dashboard">
+            <Image
+              src="/logo.svg"
+              alt="Café De Heeren"
+              width={160}
+              height={64}
+              priority
+            />
+          </Link>
         </div>
 
         <nav className="flex-1 space-y-1">
