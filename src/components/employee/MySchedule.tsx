@@ -11,7 +11,6 @@ import type {
 import type { PartyDisplay } from "@/lib/parties";
 import type { CalendarEvent } from "@/lib/google-calendar";
 import { DayExtras } from "@/components/schedule/DayExtras";
-import { PushPermission } from "@/components/pwa/PushPermission";
 import { colorStyles } from "@/lib/palette";
 import {
   DAYS_NL_LONG,
@@ -19,6 +18,7 @@ import {
   defaultOpenTime,
   formatEndTime,
   formatTime,
+  isOpenDay,
   toISODate,
 } from "@/lib/schedule-utils";
 
@@ -110,28 +110,59 @@ export function MySchedule({
     return m;
   }, [events]);
 
+  const [filter, setFilter] = useState<"mine" | "all">("mine");
+
   return (
     <main className="mx-auto max-w-xl px-5 pt-6 pb-8">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="eyebrow">Mijn rooster</p>
-          <h1 className="mt-2 text-2xl font-medium">
-            {greeting ? `${greeting}, ` : ""}
-            <span style={{ color: me?.color ?? "var(--clr-accent)" }}>
-              {me?.name?.split(" ")[0] ?? "daar"}
-            </span>
-          </h1>
-        </div>
-        <div className="mt-2">
-          <PushPermission />
-        </div>
+      <div>
+        <p className="eyebrow">Mijn rooster</p>
+        <h1 className="mt-2 text-2xl font-medium">
+          {greeting ? `${greeting}, ` : ""}
+          <span style={{ color: me?.color ?? "var(--clr-accent)" }}>
+            {me?.name?.split(" ")[0] ?? "daar"}
+          </span>
+        </h1>
       </div>
 
-      {schedules.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <div className="mt-6 space-y-3">
-          {days.map(({ iso, date, dow }) => {
+      {schedules.length > 0 ? (
+        <SegmentedControl
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "mine", label: "Mijn werkdagen" },
+            { value: "all", label: "Alle werkdagen" },
+          ]}
+          className="mt-5"
+        />
+      ) : null}
+
+      {(() => {
+        if (schedules.length === 0) return <EmptyState />;
+        const visibleDays = days.filter(({ iso, dow }) => {
+          const override = overrideByDate.get(iso);
+          const open =
+            override?.is_closed === true
+              ? false
+              : override?.custom_open_time
+                ? true
+                : isOpenDay(dow);
+          if (!open) return false;
+          if (filter === "all") return true;
+          const s = (shiftsByDate.get(iso) ?? []).find(
+            (x) => x.employee_id === myEmployeeId,
+          );
+          return Boolean(s && !s.is_day_off);
+        });
+        if (visibleDays.length === 0) {
+          return (
+            <p className="mt-8 text-center text-sm text-[color:var(--clr-text-muted)]">
+              Geen werkdagen voor jou in de komende weken.
+            </p>
+          );
+        }
+        return (
+          <div className="mt-5 space-y-3">
+            {visibleDays.map(({ iso, date, dow }) => {
             const dayShifts = shiftsByDate.get(iso) ?? [];
             const override = overrideByDate.get(iso);
             const myShift = dayShifts.find((s) => s.employee_id === myEmployeeId);
@@ -245,9 +276,10 @@ export function MySchedule({
                 ) : null}
               </article>
             );
-          })}
-        </div>
-      )}
+            })}
+          </div>
+        );
+      })()}
     </main>
   );
 }
@@ -259,6 +291,45 @@ function EmptyState() {
       <p className="mt-4 text-sm text-[color:var(--clr-text-muted)]">
         Er is nog geen gepubliceerd rooster voor de komende weken.
       </p>
+    </div>
+  );
+}
+
+function SegmentedControl<T extends string>({
+  value,
+  onChange,
+  options,
+  className = "",
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      className={`inline-flex w-full rounded-full border border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] p-1 ${className}`}
+    >
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            role="tab"
+            aria-selected={active}
+            type="button"
+            onClick={() => onChange(opt.value)}
+            className={`flex-1 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              active
+                ? "bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)]"
+                : "text-[color:var(--clr-text-muted)] hover:text-[color:var(--clr-text)]"
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
