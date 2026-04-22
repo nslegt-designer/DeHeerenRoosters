@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarX, Users } from "lucide-react";
 import type {
@@ -112,7 +113,14 @@ export function MySchedule({
 
   return (
     <main className="mx-auto max-w-xl px-5 py-8">
-      <div className="flex items-start justify-between gap-3">
+      <Image
+        src="/logo.svg"
+        alt="Café De Heeren"
+        width={160}
+        height={64}
+        priority
+      />
+      <div className="mt-6 flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Mijn rooster</p>
           <h1 className="mt-2 text-2xl font-medium">
