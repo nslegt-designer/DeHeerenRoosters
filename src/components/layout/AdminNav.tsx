@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -45,10 +46,15 @@ export function AdminNav({
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] px-4 py-6 z-30">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[color:var(--clr-border)] bg-[color:var(--clr-bg)] px-4 py-6 z-30">
         <div className="mb-8 px-2">
-          <p className="eyebrow">Café De Heeren</p>
-          <p className="mt-1 text-lg font-medium">Rooster — Admin</p>
+          <Image
+            src="/logo.svg"
+            alt="Café De Heeren"
+            width={160}
+            height={64}
+            priority
+          />
         </div>
 
         <nav className="flex-1 space-y-1">
@@ -110,7 +116,7 @@ export function AdminNav({
       </aside>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--clr-border)] bg-[color:var(--clr-bg)] pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {items.map((item) => {
             const active =

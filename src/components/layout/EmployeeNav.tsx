@@ -14,7 +14,7 @@ export function EmployeeNav({ userName }: { userName?: string | null }) {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--clr-border)] bg-[color:var(--clr-bg)] pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {items.map((item) => {
           const active = pathname.startsWith(item.href);
