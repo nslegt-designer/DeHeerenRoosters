@@ -153,12 +153,16 @@ function AddLeaveModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm p-4"
+      style={{
+        backgroundColor:
+          "color-mix(in srgb, var(--clr-bg) 70%, transparent)",
+      }}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="card w-full max-w-md rounded-t-3xl p-6"
+        className="card w-full max-w-md rounded-3xl p-6"
       >
         <h2 className="text-lg font-medium">Nieuwe aanvraag</h2>
         <div className="mt-4 space-y-3">

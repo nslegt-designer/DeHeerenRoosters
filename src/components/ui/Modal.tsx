@@ -20,13 +20,16 @@ export function Modal({ title, onClose, children }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center backdrop-blur-sm p-0 md:p-6"
-      style={{ backgroundColor: "rgba(250, 247, 244, 0.5)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm p-4 md:p-6"
+      style={{
+        backgroundColor:
+          "color-mix(in srgb, var(--clr-bg) 70%, transparent)",
+      }}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="card w-full md:max-w-lg max-h-[92dvh] overflow-hidden flex flex-col rounded-t-3xl md:rounded-3xl"
+        className="card w-full max-w-md md:max-w-lg max-h-[92dvh] overflow-hidden flex flex-col rounded-3xl"
       >
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <h2 className="text-lg font-medium">{title}</h2>
