@@ -88,7 +88,7 @@ export function PushPermission() {
         type="button"
         disabled
         aria-label="Meldingen geblokkeerd — zet aan via je browser-instellingen"
-        data-tooltip="Geblokkeerd — via browser-instellingen"
+        title="Geblokkeerd — via browser-instellingen"
         className="h-10 w-10 rounded-full inline-flex items-center justify-center text-[color:var(--clr-text-muted)] opacity-50 cursor-not-allowed"
       >
         <BellOff className="h-4 w-4" />
@@ -104,7 +104,7 @@ export function PushPermission() {
       disabled={state === "subscribing"}
       aria-label={isOn ? "Meldingen uitzetten" : "Meldingen aanzetten"}
       aria-pressed={isOn}
-      data-tooltip={isOn ? "Meldingen uitzetten" : "Meldingen aanzetten"}
+      title={isOn ? "Meldingen uitzetten" : "Meldingen aanzetten"}
       className={`h-10 w-10 rounded-full inline-flex items-center justify-center transition-colors disabled:opacity-60 ${
         isOn
           ? "bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)] hover:bg-[color:var(--clr-accent-hover)]"
