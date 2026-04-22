@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarX, Users } from "lucide-react";
 import type {
   Schedule,
@@ -110,10 +110,82 @@ export function MySchedule({
     return m;
   }, [events]);
 
+  const filterOptions: { value: "mine" | "all"; label: string }[] = [
+    { value: "mine", label: "Mijn werkdagen" },
+    { value: "all", label: "Alle werkdagen" },
+  ];
   const [filter, setFilter] = useState<"mine" | "all">("mine");
+  const filterIdx = filterOptions.findIndex((o) => o.value === filter);
+
+  const [dragX, setDragX] = useState(0);
+  const [useTransition, setUseTransition] = useState(true);
+  const dragStartX = useRef<number | null>(null);
+  const dragActive = useRef(false);
+
+  function switchFilter(nextIdx: number, direction: 1 | -1) {
+    if (nextIdx < 0 || nextIdx >= filterOptions.length) {
+      setUseTransition(true);
+      setDragX(0);
+      return;
+    }
+    const width =
+      typeof window !== "undefined" ? window.innerWidth : 400;
+    // Snap to "entering from opposite side", instant, no transition.
+    setUseTransition(false);
+    setDragX(-direction * width);
+    setFilter(filterOptions[nextIdx].value);
+    requestAnimationFrame(() => {
+      setUseTransition(true);
+      setDragX(0);
+    });
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    dragStartX.current = e.clientX;
+    dragActive.current = false;
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (dragStartX.current === null) return;
+    const delta = e.clientX - dragStartX.current;
+    if (!dragActive.current) {
+      // Activeer pas als beweging duidelijk horizontaal is, anders laat
+      // verticale scroll gewoon werken.
+      if (Math.abs(delta) < 8) return;
+      dragActive.current = true;
+      setUseTransition(false);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+    }
+    setDragX(delta);
+  }
+
+  function onPointerEnd() {
+    if (dragStartX.current === null) return;
+    const delta = dragX;
+    const wasDragging = dragActive.current;
+    dragStartX.current = null;
+    dragActive.current = false;
+    if (!wasDragging) {
+      setDragX(0);
+      return;
+    }
+    const threshold = 60;
+    if (Math.abs(delta) >= threshold) {
+      const dir: 1 | -1 = delta > 0 ? 1 : -1;
+      // Naar rechts swipen (dir=+1) → vorige optie; naar links (dir=-1) → volgende.
+      const nextIdx = filterIdx + (dir === 1 ? -1 : 1);
+      switchFilter(nextIdx, dir);
+    } else {
+      setUseTransition(true);
+      setDragX(0);
+    }
+  }
 
   return (
-    <main className="mx-auto max-w-xl px-5 pt-6 pb-8">
+    <main className="mx-auto max-w-xl px-5 pt-6 pb-8 overflow-x-clip">
       <div>
         <p className="eyebrow">Mijn rooster</p>
         <h1 className="mt-2 text-2xl font-medium">
@@ -128,14 +200,25 @@ export function MySchedule({
         <SegmentedControl
           value={filter}
           onChange={setFilter}
-          options={[
-            { value: "mine", label: "Mijn werkdagen" },
-            { value: "all", label: "Alle werkdagen" },
-          ]}
+          options={filterOptions}
           className="mt-5"
         />
       ) : null}
 
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        style={{
+          transform: `translateX(${dragX}px)`,
+          transition: useTransition
+            ? "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+            : "none",
+          touchAction: "pan-y",
+          willChange: "transform",
+        }}
+      >
       {(() => {
         if (schedules.length === 0) return <EmptyState />;
         const visibleDays = days.filter(({ iso, dow }) => {
@@ -280,6 +363,7 @@ export function MySchedule({
           </div>
         );
       })()}
+      </div>
     </main>
   );
 }
@@ -306,11 +390,22 @@ function SegmentedControl<T extends string>({
   options: { value: T; label: string }[];
   className?: string;
 }) {
+  const idx = options.findIndex((o) => o.value === value);
+  const pct = 100 / options.length;
   return (
     <div
       role="tablist"
-      className={`inline-flex w-full rounded-full border border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] p-1 ${className}`}
+      className={`relative inline-flex w-full rounded-full border border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] p-1 ${className}`}
     >
+      <span
+        aria-hidden
+        className="absolute inset-y-1 rounded-full bg-[color:var(--clr-accent)]"
+        style={{
+          left: `calc(${idx * pct}% + 4px)`,
+          width: `calc(${pct}% - 8px)`,
+          transition: "left 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      />
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -320,9 +415,9 @@ function SegmentedControl<T extends string>({
             aria-selected={active}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`flex-1 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`relative z-10 flex-1 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
               active
-                ? "bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)]"
+                ? "text-[color:var(--clr-accent-fg)]"
                 : "text-[color:var(--clr-text-muted)] hover:text-[color:var(--clr-text)]"
             }`}
           >
