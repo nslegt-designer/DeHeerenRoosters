@@ -21,7 +21,7 @@ export function LeaveRequestsClient({ initial }: { initial: LeaveRequest[] }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Verlof</p>
-          <h1 className="mt-2 text-2xl font-medium">Vrije dagen aanvragen</h1>
+          <h1 className="mt-2 text-2xl font-medium">Verlof vragen</h1>
         </div>
         <button
           onClick={() => setAdding(true)}
