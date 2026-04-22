@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
 import type { LeaveRequest } from "@/types/database";
 
 export function LeaveRequestsClient({ initial }: { initial: LeaveRequest[] }) {
@@ -166,29 +167,24 @@ function AddLeaveModal({
               <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
                 Van
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={startDate}
-                onChange={(e) => {
-                  const v = e.target.value;
+                onChange={(v) => {
                   setStartDate(v);
                   if (!endDate || endDate < v) setEndDate(v);
                 }}
-                className="input-dark tabular-nums w-full"
-                required
+                placeholder="Kies datum"
               />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1.5 text-[color:var(--clr-text-muted)]">
                 Tot en met
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={endDate}
+                onChange={setEndDate}
                 min={startDate || undefined}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="input-dark tabular-nums w-full"
-                required
+                placeholder="Kies datum"
               />
             </div>
           </div>
