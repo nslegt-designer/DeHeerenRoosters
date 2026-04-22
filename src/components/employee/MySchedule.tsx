@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarX, Users } from "lucide-react";
 import type {
   Schedule,
@@ -92,6 +92,15 @@ export function MySchedule({
     return m;
   }, [parties]);
 
+  const [greeting, setGreeting] = useState<string | null>(null);
+  useEffect(() => {
+    const h = new Date().getHours();
+    if (h < 6) setGreeting("Goedenacht");
+    else if (h < 12) setGreeting("Goedemorgen");
+    else if (h < 18) setGreeting("Goedemiddag");
+    else setGreeting("Goedenavond");
+  }, []);
+
   const eventsByDate = useMemo(() => {
     const m = new Map<string, CalendarEvent[]>();
     for (const e of events) {
@@ -107,7 +116,8 @@ export function MySchedule({
         <div>
           <p className="eyebrow">Mijn rooster</p>
           <h1 className="mt-2 text-2xl font-medium">
-            Hoi {me?.name?.split(" ")[0] ?? "daar"}
+            {greeting ? `${greeting}, ` : ""}
+            {me?.name?.split(" ")[0] ?? "daar"}
           </h1>
         </div>
         <div className="mt-2">
