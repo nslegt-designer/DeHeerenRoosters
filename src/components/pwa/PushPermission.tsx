@@ -82,34 +82,40 @@ export function PushPermission() {
 
   if (state === "unsupported" || !vapidKey) return null;
 
-  if (state === "subscribed") {
+  if (state === "blocked") {
     return (
       <button
-        onClick={unsubscribe}
-        className="inline-flex items-center gap-1.5 text-xs text-[color:var(--clr-text-muted)] hover:text-[color:var(--clr-text)]"
+        type="button"
+        disabled
+        aria-label="Meldingen geblokkeerd — zet aan via je browser-instellingen"
+        data-tooltip="Geblokkeerd — via browser-instellingen"
+        className="h-10 w-10 rounded-full inline-flex items-center justify-center text-[color:var(--clr-text-muted)] opacity-50 cursor-not-allowed"
       >
-        <BellOff className="h-3.5 w-3.5" />
-        Meldingen uit
+        <BellOff className="h-4 w-4" />
       </button>
     );
   }
 
-  if (state === "blocked") {
-    return (
-      <p className="text-xs text-[color:var(--clr-text-muted)]">
-        Meldingen geblokkeerd — zet aan via je browser-instellingen.
-      </p>
-    );
-  }
-
+  const isOn = state === "subscribed";
   return (
     <button
-      onClick={subscribe}
+      type="button"
+      onClick={isOn ? unsubscribe : subscribe}
       disabled={state === "subscribing"}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-[color:var(--clr-accent)] hover:underline disabled:opacity-60"
+      aria-label={isOn ? "Meldingen uitzetten" : "Meldingen aanzetten"}
+      aria-pressed={isOn}
+      data-tooltip={isOn ? "Meldingen uitzetten" : "Meldingen aanzetten"}
+      className={`h-10 w-10 rounded-full inline-flex items-center justify-center transition-colors disabled:opacity-60 ${
+        isOn
+          ? "bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)] hover:bg-[color:var(--clr-accent-hover)]"
+          : "text-[color:var(--clr-text-muted)] hover:bg-[color:var(--clr-surface-2)] hover:text-[color:var(--clr-text)]"
+      }`}
     >
-      <Bell className="h-4 w-4" />
-      {state === "subscribing" ? "Aanzetten…" : "Meldingen aanzetten"}
+      {isOn ? (
+        <Bell className="h-4 w-4" />
+      ) : (
+        <BellOff className="h-4 w-4" />
+      )}
     </button>
   );
 }
