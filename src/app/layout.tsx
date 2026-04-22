@@ -19,6 +19,7 @@ export const metadata: Metadata = {
     title: "Rooster",
   },
   icons: {
+    icon: "/icon.svg",
     apple: "/icons/icon-192.png",
   },
 };
