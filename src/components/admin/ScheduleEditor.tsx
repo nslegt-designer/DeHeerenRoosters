@@ -138,27 +138,17 @@ export function ScheduleEditor({
   }, [events]);
 
   async function handleRefill() {
-    if (
-      !confirm(
-        "Ontbrekende shifts aanvullen vanuit de vaste weekpatronen? Bestaande shifts worden niet gewijzigd.",
-      )
-    )
-      return;
     setRefilling(true);
     const res = await fetch(`/api/schedules/${schedule.id}/refill`, {
       method: "POST",
     });
     setRefilling(false);
     if (!res.ok) {
-      alert("Aanvullen mislukt");
+      alert("Verversen mislukt");
       return;
     }
-    const { shifts: added, added: count } = await res.json();
-    if (count === 0) {
-      alert("Geen ontbrekende shifts gevonden.");
-      return;
-    }
-    setShifts((list) => [...list, ...added]);
+    const { shifts: fresh } = await res.json();
+    setShifts(fresh ?? []);
   }
 
   async function handlePublish() {
