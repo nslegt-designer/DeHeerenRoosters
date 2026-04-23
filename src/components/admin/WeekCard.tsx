@@ -47,6 +47,7 @@ type Handlers =
       onEditShift: (shift: Shift) => void;
       onEditDay: (date: string) => void;
       headerRight?: React.ReactNode;
+      extraEmployeeIds?: Set<string>;
     }
   | {
       variant: "side";
@@ -54,6 +55,7 @@ type Handlers =
       onEditShift?: never;
       onEditDay?: never;
       headerRight?: never;
+      extraEmployeeIds?: never;
     };
 
 type Props = {
@@ -112,7 +114,12 @@ export function WeekCard(props: Props) {
       <WeekGrid
         schedule={bundle.schedule}
         days={days}
-        employees={employees}
+        employees={employees.filter((e) => {
+          if (bundle.shifts.some((s) => s.employee_id === e.id)) return true;
+          if (props.variant === "center" && props.extraEmployeeIds?.has(e.id))
+            return true;
+          return false;
+        })}
         shiftsByDate={shiftsByDate}
         overrideByDate={overrideByDate}
         partiesByDate={partiesByDate}

@@ -7,8 +7,9 @@ import {
   CalendarPlus,
   RotateCcw,
   Trash2,
+  UserPlus,
 } from "lucide-react";
-import type { DayOverride } from "@/types/database";
+import type { DayOverride, Employee } from "@/types/database";
 
 type Props = {
   scheduleId: string;
@@ -17,6 +18,8 @@ type Props = {
   onPickDay: (iso: string) => void;
   onRefill: () => Promise<void> | void;
   refilling: boolean;
+  addableEmployees: Employee[];
+  onAddEmployee: (id: string) => void;
 };
 
 export function ScheduleActionsMenu({
@@ -26,10 +29,14 @@ export function ScheduleActionsMenu({
   onPickDay,
   onRefill,
   refilling,
+  addableEmployees,
+  onAddEmployee,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"idle" | "add-day">("idle");
+  const [mode, setMode] = useState<"idle" | "add-day" | "add-employee">(
+    "idle",
+  );
   const [busy, setBusy] = useState(false);
 
   // Kandidaten voor "dag toevoegen": ma/di die nog niet expliciet open staan.
@@ -108,6 +115,17 @@ export function ScheduleActionsMenu({
                   onClick={() => setMode("add-day")}
                 />
                 <MenuItem
+                  icon={<UserPlus className="h-4 w-4" />}
+                  label="Medewerker toevoegen"
+                  sub={
+                    addableEmployees.length === 0
+                      ? "Iedereen staat al in deze week"
+                      : "Voeg een oproepkracht toe aan deze week"
+                  }
+                  disabled={addableEmployees.length === 0}
+                  onClick={() => setMode("add-employee")}
+                />
+                <MenuItem
                   icon={
                     <RotateCcw
                       className={`h-4 w-4 ${refilling ? "animate-spin" : ""}`}
@@ -154,6 +172,40 @@ export function ScheduleActionsMenu({
                     <span className="block text-xs text-[color:var(--clr-text-muted)]">
                       Open deze dag voor bijv. een borrel
                     </span>
+                  </button>
+                ))}
+                <button
+                  onClick={() => setMode("idle")}
+                  className="mt-1 px-3 py-1.5 text-xs text-[color:var(--clr-text-muted)] hover:underline"
+                >
+                  ← Terug
+                </button>
+              </div>
+            ) : null}
+
+            {mode === "add-employee" ? (
+              <div className="p-1.5 max-h-80 overflow-y-auto">
+                <p className="px-3 py-2 text-[10px] uppercase tracking-widest text-[color:var(--clr-text-muted)]">
+                  Nog niet in deze week
+                </p>
+                {addableEmployees.map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => {
+                      onAddEmployee(e.id);
+                      setOpen(false);
+                      setMode("idle");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-[color:var(--clr-surface-2)]"
+                  >
+                    {e.color ? (
+                      <span
+                        aria-hidden
+                        style={{ backgroundColor: e.color }}
+                        className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      />
+                    ) : null}
+                    <span className="font-medium">{e.name}</span>
                   </button>
                 ))}
                 <button

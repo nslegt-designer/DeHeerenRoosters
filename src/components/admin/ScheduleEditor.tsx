@@ -87,6 +87,25 @@ export function ScheduleEditor({
   const [dragging, setDragging] = useState(false);
   const dragStartX = useRef<number | null>(null);
 
+  const [extraEmployeeIds, setExtraEmployeeIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  const hiddenEmployees = useMemo(() => {
+    const withShift = new Set(shifts.map((s) => s.employee_id));
+    return employees.filter(
+      (e) => !withShift.has(e.id) && !extraEmployeeIds.has(e.id),
+    );
+  }, [employees, shifts, extraEmployeeIds]);
+
+  function addEmployeeToWeek(id: string) {
+    setExtraEmployeeIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }
+
   function triggerSlide(direction: "prev" | "next") {
     setSliding(direction);
   }
@@ -331,6 +350,7 @@ export function ScheduleEditor({
               }}
               employees={employees}
               variant="center"
+              extraEmployeeIds={extraEmployeeIds}
               onAddShift={(employeeId, date) =>
                 setAddingSingleShift({ employeeId, date })
               }
@@ -357,6 +377,8 @@ export function ScheduleEditor({
                     onPickDay={(iso) => setEditingOverrideDate(iso)}
                     onRefill={handleRefill}
                     refilling={refilling}
+                    addableEmployees={hiddenEmployees}
+                    onAddEmployee={addEmployeeToWeek}
                   />
                   {schedule.status === "draft" ? (
                     <button
