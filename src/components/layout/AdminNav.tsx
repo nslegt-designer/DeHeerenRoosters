@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   CalendarDays,
   Users,
@@ -13,6 +14,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Item = {
   href: string;
@@ -37,6 +39,7 @@ export function AdminNav({
   pendingCount?: number;
 }) {
   const pathname = usePathname();
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   function badge(item: Item): number {
     if (item.badgeKey === "pending") return pendingCount;
@@ -103,16 +106,15 @@ export function AdminNav({
               <LayoutGrid className="h-4 w-4" />
             </a>
             <ThemeToggle />
-            <form action="/api/auth/signout" method="post">
-              <button
-                type="submit"
-                aria-label="Uitloggen"
-                data-tooltip="Uitloggen"
-                className="h-10 w-10 rounded-full inline-flex items-center justify-center text-[color:var(--clr-text-muted)] hover:bg-[color:var(--clr-surface-2)] hover:text-[color:var(--clr-text)] transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              aria-label="Uitloggen"
+              data-tooltip="Uitloggen"
+              className="h-10 w-10 rounded-full inline-flex items-center justify-center text-[color:var(--clr-text-muted)] hover:bg-[color:var(--clr-surface-2)] hover:text-[color:var(--clr-text)] transition-colors"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </aside>
@@ -151,6 +153,21 @@ export function AdminNav({
           })}
         </div>
       </nav>
+
+      {confirmOpen ? (
+        <ConfirmDialog
+          title="Uitloggen"
+          message="Weet je zeker dat je wil uitloggen?"
+          cancelLabel="Negeren"
+          onCancel={() => setConfirmOpen(false)}
+        >
+          <form action="/api/auth/signout" method="post">
+            <button type="submit" className="btn-primary">
+              Uitloggen
+            </button>
+          </form>
+        </ConfirmDialog>
+      ) : null}
     </>
   );
 }

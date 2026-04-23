@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { CalendarDays, Plane, Repeat2, LogOut } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 const items = [
   { href: "/rooster", label: "Rooster", icon: CalendarDays },
@@ -12,6 +14,7 @@ const items = [
 
 export function EmployeeNav({ userName }: { userName?: string | null }) {
   const pathname = usePathname();
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--clr-border)] bg-[color:var(--clr-bg)] pb-[env(safe-area-inset-bottom)]">
@@ -36,17 +39,31 @@ export function EmployeeNav({ userName }: { userName?: string | null }) {
           );
         })}
 
-        <form action="/api/auth/signout" method="post" className="contents">
-          <button
-            type="submit"
-            aria-label={`Uitloggen${userName ? ` (${userName})` : ""}`}
-            className="flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] text-[color:var(--clr-text-muted)]"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Uitloggen</span>
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          aria-label={`Uitloggen${userName ? ` (${userName})` : ""}`}
+          className="flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] text-[color:var(--clr-text-muted)]"
+        >
+          <LogOut className="h-5 w-5" />
+          <span>Uitloggen</span>
+        </button>
       </div>
+
+      {confirmOpen ? (
+        <ConfirmDialog
+          title="Uitloggen"
+          message="Weet je zeker dat je wil uitloggen?"
+          cancelLabel="Negeren"
+          onCancel={() => setConfirmOpen(false)}
+        >
+          <form action="/api/auth/signout" method="post">
+            <button type="submit" className="btn-primary">
+              Uitloggen
+            </button>
+          </form>
+        </ConfirmDialog>
+      ) : null}
     </nav>
   );
 }
