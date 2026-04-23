@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { EmployeeNav } from "@/components/layout/EmployeeNav";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { PushPermission } from "@/components/pwa/PushPermission";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default async function EmployeeLayout({
   children,
@@ -23,7 +24,10 @@ export default async function EmployeeLayout({
           height={64}
           priority
         />
-        <PushPermission />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <PushPermission />
+        </div>
       </header>
       {children}
       <InstallPrompt />
