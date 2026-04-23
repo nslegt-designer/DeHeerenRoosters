@@ -106,6 +106,35 @@ export function ScheduleEditor({
     });
   }
 
+  async function removeEmployeeFromWeek(id: string) {
+    const emp = employees.find((e) => e.id === id);
+    const name = emp?.name ?? "deze medewerker";
+    const hasShifts = shifts.some((s) => s.employee_id === id);
+    if (hasShifts) {
+      if (
+        !confirm(
+          `Alle shifts van ${name} in deze week verwijderen? Dit kan niet ongedaan worden gemaakt.`,
+        )
+      )
+        return;
+      const res = await fetch(
+        `/api/schedules/${schedule.id}/employee/${id}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        alert("Verwijderen mislukt");
+        return;
+      }
+      setShifts((list) => list.filter((s) => s.employee_id !== id));
+    }
+    setExtraEmployeeIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }
+
   function triggerSlide(direction: "prev" | "next") {
     setSliding(direction);
   }
@@ -356,6 +385,7 @@ export function ScheduleEditor({
               }
               onEditShift={(s) => setEditingShift(s)}
               onEditDay={(iso) => setEditingOverrideDate(iso)}
+              onRemoveEmployee={removeEmployeeFromWeek}
               headerRight={
                 <>
                   <CopyWeekButton

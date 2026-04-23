@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { PartyDetailsModal } from "@/components/schedule/PartyDetailsModal";
-import { Plus, Settings2, PartyPopper, Music2, Sparkles } from "lucide-react";
+import { Plus, Settings2, PartyPopper, Music2, Sparkles, X } from "lucide-react";
 import type {
   Employee,
   Shift,
@@ -33,6 +33,7 @@ type Props = {
   onAddShift: (employeeId: string, date: string) => void;
   onEditShift: (shift: Shift) => void;
   onEditDay: (date: string) => void;
+  onRemoveEmployee?: (employeeId: string) => void;
 };
 
 export function WeekGrid({
@@ -46,6 +47,7 @@ export function WeekGrid({
   onAddShift,
   onEditShift,
   onEditDay,
+  onRemoveEmployee,
 }: Props) {
   const readonly = false;
 
@@ -197,7 +199,7 @@ export function WeekGrid({
       {employees.map((emp, idx) => (
         <Fragment key={emp.id}>
           <div
-            className={`flex items-center gap-2 px-4 py-3 ${
+            className={`group flex items-center gap-2 px-4 py-3 ${
               idx > 0 ? "border-t border-[color:var(--clr-border)]" : ""
             }`}
             style={
@@ -211,6 +213,17 @@ export function WeekGrid({
             <span className="text-sm font-medium truncate" title={emp.name}>
               {displayNames.get(emp.id) ?? emp.name}
             </span>
+            {onRemoveEmployee ? (
+              <button
+                type="button"
+                onClick={() => onRemoveEmployee(emp.id)}
+                aria-label={`${emp.name} uit deze week verwijderen`}
+                title={`${emp.name} uit deze week verwijderen`}
+                className="ml-auto h-6 w-6 shrink-0 rounded-full inline-flex items-center justify-center text-[color:var(--clr-text-muted)] opacity-0 group-hover:opacity-100 hover:bg-[color:var(--clr-surface-2)] hover:text-[color:var(--clr-danger)] transition-opacity"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </div>
 
           {visibleDays.map((day) => {

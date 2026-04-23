@@ -46,6 +46,7 @@ type Handlers =
       onAddShift: (employeeId: string, date: string) => void;
       onEditShift: (shift: Shift) => void;
       onEditDay: (date: string) => void;
+      onRemoveEmployee?: (employeeId: string) => void;
       headerRight?: React.ReactNode;
       extraEmployeeIds?: Set<string>;
     }
@@ -54,6 +55,7 @@ type Handlers =
       onAddShift?: never;
       onEditShift?: never;
       onEditDay?: never;
+      onRemoveEmployee?: never;
       headerRight?: never;
       extraEmployeeIds?: never;
     };
@@ -127,6 +129,7 @@ export function WeekCard(props: Props) {
         onAddShift={isSide ? () => {} : props.onAddShift!}
         onEditShift={isSide ? () => {} : props.onEditShift!}
         onEditDay={isSide ? () => {} : props.onEditDay!}
+        onRemoveEmployee={isSide ? undefined : props.onRemoveEmployee}
       />
     </div>
   );
