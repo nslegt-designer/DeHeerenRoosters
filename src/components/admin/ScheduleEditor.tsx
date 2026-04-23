@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -82,8 +82,60 @@ export function ScheduleEditor({
   const [refilling, setRefilling] = useState(false);
   const [sliding, setSliding] = useState<"prev" | "next" | null>(null);
 
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragStartX = useRef<number | null>(null);
+
   function triggerSlide(direction: "prev" | "next") {
     setSliding(direction);
+  }
+
+  function onSlideStripPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (sliding) return;
+    if (!prevWeek && !nextWeek) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    dragStartX.current = e.clientX;
+  }
+
+  function onSlideStripPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (dragStartX.current === null || sliding) return;
+    const delta = e.clientX - dragStartX.current;
+    if (!dragging) {
+      if (Math.abs(delta) < 12) return;
+      setDragging(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+    }
+    const clamped =
+      delta > 0 && !prevWeek
+        ? Math.min(delta, 32)
+        : delta < 0 && !nextWeek
+          ? Math.max(delta, -32)
+          : delta;
+    setDragX(clamped);
+  }
+
+  function onSlideStripPointerEnd() {
+    if (dragStartX.current === null) return;
+    const delta = dragX;
+    const wasDragging = dragging;
+    dragStartX.current = null;
+    setDragging(false);
+    if (!wasDragging) {
+      setDragX(0);
+      return;
+    }
+    const threshold = 80;
+    if (delta > threshold && prevWeek) {
+      setDragX(0);
+      triggerSlide("prev");
+    } else if (delta < -threshold && nextWeek) {
+      setDragX(0);
+      triggerSlide("next");
+    } else {
+      setDragX(0);
+    }
   }
 
   const employeesById = useMemo(() => {
@@ -214,6 +266,10 @@ export function ScheduleEditor({
         className="mt-8 hidden md:block relative overflow-x-clip motion-safe:animate-[rooster-fadein_240ms_ease-out]"
       >
         <div
+          onPointerDown={onSlideStripPointerDown}
+          onPointerMove={onSlideStripPointerMove}
+          onPointerUp={onSlideStripPointerEnd}
+          onPointerCancel={onSlideStripPointerEnd}
           onTransitionEnd={() => {
             // Navigatie pas na afronden van de slide-animatie.
             if (sliding === "prev" && prevWeek) {
@@ -228,11 +284,15 @@ export function ScheduleEditor({
                 ? "translateX(calc(-1 * (min(64rem, 100vw - 18rem) + 2rem)))"
                 : sliding === "prev"
                   ? "translateX(calc(min(64rem, 100vw - 18rem) + 2rem))"
-                  : "translateX(0)",
+                  : `translateX(${dragX}px)`,
             transition: sliding
               ? "transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease-out"
-              : undefined,
+              : dragging
+                ? "none"
+                : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
             opacity: sliding ? 0.4 : 1,
+            touchAction: "pan-y",
+            cursor: dragging ? "grabbing" : undefined,
           }}
           className="flex items-start justify-center gap-8 px-5 md:px-10"
         >
