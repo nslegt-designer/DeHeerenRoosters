@@ -38,6 +38,7 @@ import { CopyWeekButton } from "./CopyWeekButton";
 import { Printer } from "lucide-react";
 import { isOpenDay } from "@/lib/schedule-utils";
 import { colorStyles } from "@/lib/palette";
+import { DatePicker } from "@/components/ui/DatePicker";
 
 type WeekBundle = {
   schedule: Schedule;
@@ -238,17 +239,13 @@ export function ScheduleEditor({
                   prevWeek ? `/admin/roosters/${prevWeek.schedule.id}` : null
                 }
                 direction="prev"
-                onNavigate={(dir) => triggerSlide(dir)}
               />
-              <span className="eyebrow tabular-nums">
-                Week {isoWeekNumber(schedule.week_start)}
-              </span>
+              <WeekNumberButton weekStart={schedule.week_start} />
               <NavArrow
                 href={
                   nextWeek ? `/admin/roosters/${nextWeek.schedule.id}` : null
                 }
                 direction="next"
-                onNavigate={(dir) => triggerSlide(dir)}
               />
             </div>
           </div>
@@ -613,14 +610,79 @@ export function ScheduleEditor({
   );
 }
 
+function WeekNumberButton({ weekStart }: { weekStart: string }) {
+  const router = useRouter();
+  const [schedules, setSchedules] = useState<
+    { id: string; week_start: string }[] | null
+  >(null);
+  const [loading, setLoading] = useState(false);
+
+  async function ensureLoaded() {
+    if (schedules || loading) return;
+    setLoading(true);
+    try {
+      const res = await fetch("/api/schedules");
+      if (res.ok) {
+        const j = await res.json();
+        setSchedules(j.schedules ?? []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const scheduleByMonday = new Map<string, string>();
+  for (const s of schedules ?? []) scheduleByMonday.set(s.week_start, s.id);
+
+  function mondayOf(iso: string): string {
+    const d = new Date(`${iso}T00:00:00`);
+    const dow = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - dow);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  const selectedIso = weekStart;
+  const viewDate = new Date(`${weekStart}T00:00:00`);
+
+  return (
+    <DatePicker
+      value={selectedIso}
+      onChange={(iso) => {
+        const monday = mondayOf(iso);
+        const targetId = scheduleByMonday.get(monday);
+        if (targetId) router.push(`/admin/roosters/${targetId}`);
+      }}
+      isDateEnabled={(iso) => scheduleByMonday.has(mondayOf(iso))}
+      initialMonth={{
+        year: viewDate.getFullYear(),
+        month: viewDate.getMonth(),
+      }}
+      renderTrigger={({ onClick, ref }) => (
+        <button
+          ref={ref}
+          type="button"
+          onClick={() => {
+            ensureLoaded();
+            onClick();
+          }}
+          aria-label="Spring naar week"
+          data-tooltip="Spring naar week"
+          className="eyebrow tabular-nums px-2 py-1 rounded-full hover:bg-[color:var(--clr-surface-2)] transition-colors cursor-pointer"
+        >
+          Week {isoWeekNumber(weekStart)}
+        </button>
+      )}
+    />
+  );
+}
+
 function NavArrow({
   href,
   direction,
-  onNavigate,
 }: {
   href: string | null;
   direction: "prev" | "next";
-  onNavigate: (d: "prev" | "next") => void;
 }) {
   const Icon = direction === "prev" ? ChevronLeft : ChevronRight;
   const label = direction === "prev" ? "Vorige week" : "Volgende week";
@@ -638,15 +700,15 @@ function NavArrow({
     );
   }
   return (
-    <button
-      type="button"
+    <Link
+      href={href}
+      prefetch
       aria-label={label}
       data-tooltip={label}
-      onClick={() => onNavigate(direction)}
       className="h-10 w-10 rounded-full border border-[color:var(--clr-border)] bg-[color:var(--clr-surface)] flex items-center justify-center hover:bg-[color:var(--clr-surface-2)] transition-colors"
     >
       <Icon className="h-5 w-5" />
-    </button>
+    </Link>
   );
 }
 

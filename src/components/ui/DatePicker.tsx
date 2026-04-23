@@ -28,6 +28,14 @@ type Props = {
   placeholder?: string;
   required?: boolean;
   className?: string;
+  isDateEnabled?: (iso: string) => boolean;
+  initialMonth?: { year: number; month: number };
+  triggerClassName?: string;
+  renderTrigger?: (props: {
+    onClick: () => void;
+    ref: React.RefObject<HTMLButtonElement | null>;
+    display: string;
+  }) => React.ReactNode;
 };
 
 function toYMD(d: Date): string {
@@ -46,6 +54,9 @@ export function DatePicker({
   max,
   placeholder = "Kies een datum",
   className = "",
+  isDateEnabled,
+  initialMonth,
+  renderTrigger,
 }: Props) {
   const selected = parseYMD(value);
   const today = new Date();
@@ -54,10 +65,10 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [viewYear, setViewYear] = useState(
-    selected?.getFullYear() ?? today.getFullYear(),
+    selected?.getFullYear() ?? initialMonth?.year ?? today.getFullYear(),
   );
   const [viewMonth, setViewMonth] = useState(
-    selected?.getMonth() ?? today.getMonth(),
+    selected?.getMonth() ?? initialMonth?.month ?? today.getMonth(),
   );
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -167,26 +178,31 @@ export function DatePicker({
   function isDisabled(d: Date): boolean {
     if (minDate && d < minDate) return true;
     if (maxDate && d > maxDate) return true;
+    if (isDateEnabled && !isDateEnabled(toYMD(d))) return true;
     return false;
   }
 
   return (
     <>
-      <button
-        type="button"
-        ref={triggerRef}
-        onClick={toggle}
-        className={`input-dark tabular-nums flex items-center justify-between text-left cursor-pointer ${className}`}
-      >
-        <span
-          className={
-            display ? "" : "text-[color:var(--clr-text-muted)] font-normal"
-          }
+      {renderTrigger ? (
+        renderTrigger({ onClick: toggle, ref: triggerRef, display })
+      ) : (
+        <button
+          type="button"
+          ref={triggerRef}
+          onClick={toggle}
+          className={`input-dark tabular-nums flex items-center justify-between text-left cursor-pointer ${className}`}
         >
-          {display || placeholder}
-        </span>
-        <CalendarDays className="h-4 w-4 shrink-0 text-[color:var(--clr-text-muted)]" />
-      </button>
+          <span
+            className={
+              display ? "" : "text-[color:var(--clr-text-muted)] font-normal"
+            }
+          >
+            {display || placeholder}
+          </span>
+          <CalendarDays className="h-4 w-4 shrink-0 text-[color:var(--clr-text-muted)]" />
+        </button>
+      )}
 
       {open && typeof document !== "undefined"
         ? createPortal(
