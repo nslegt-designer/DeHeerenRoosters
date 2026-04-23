@@ -12,41 +12,23 @@ function authorize(req: Request): boolean {
   return req.headers.get("authorization") === `Bearer ${secret}`;
 }
 
-// Huidig uur + datum in Amsterdam. Vercel-servers draaien op UTC.
-function nowInAmsterdam(): { date: string; hour: number } {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
+function todayIsoAmsterdam(): string {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Amsterdam",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    hour12: false,
-  });
-  const parts = fmt.formatToParts(new Date());
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  const date = `${get("year")}-${get("month")}-${get("day")}`;
-  const hour = parseInt(get("hour"), 10);
-  return { date, hour };
+  }).format(new Date());
 }
 
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-// Stuurt reminders voor shifts die 3 uur van nu beginnen. Door uurlijks
-// te draaien en te matchen op het uur-bucket [target:00, target+1:00)
-// krijgt elke shift precies één reminder 3-4u voor aanvang.
+// Dagelijkse reminder: stuurt een push naar elke medewerker met een
+// dienst vandaag (gepubliceerd rooster). Cron draait via vercel.json.
 export async function GET(req: Request) {
   if (!authorize(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { date: today, hour } = nowInAmsterdam();
-  const targetHour = hour + 3;
-  if (targetHour >= 24) {
-    return NextResponse.json({ sent: 0, reason: "past-midnight", today, hour });
-  }
-
+  const today = todayIsoAmsterdam();
   const db = supabaseAdmin();
 
   const schedRes = await db
@@ -62,20 +44,15 @@ export async function GET(req: Request) {
     return NextResponse.json({ sent: 0, reason: "no-published-schedule" });
   }
 
-  const lo = `${pad(targetHour)}:00:00`;
-  const hi = `${pad(targetHour + 1)}:00:00`;
-
   const shiftsRes = await db
     .from("rooster_shifts")
     .select("*")
     .in("schedule_id", scheduleIds)
     .eq("date", today)
     .eq("is_day_off", false)
-    .gte("start_time", lo)
-    .lt("start_time", hi)
     .returns<Shift[]>();
 
-  const shifts = shiftsRes.data ?? [];
+  const shifts = (shiftsRes.data ?? []).filter((s) => s.start_time);
 
   await Promise.all(
     shifts.map((s) =>
@@ -87,15 +64,12 @@ export async function GET(req: Request) {
     ),
   );
 
-  return NextResponse.json({
-    sent: shifts.length,
-    today,
-    window: `${lo}-${hi}`,
-  });
+  return NextResponse.json({ sent: shifts.length, today });
 }
 
 function offsetIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
