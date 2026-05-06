@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 type Props = {
@@ -18,7 +19,9 @@ export function Modal({ title, onClose, children }: Props) {
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm p-4 md:p-6"
       style={{
@@ -43,6 +46,7 @@ export function Modal({ title, onClose, children }: Props) {
         </div>
         <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
