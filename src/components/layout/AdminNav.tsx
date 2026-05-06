@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 import {
   CalendarDays,
   Users,
@@ -161,11 +162,13 @@ export function AdminNav({
           cancelLabel="Negeren"
           onCancel={() => setConfirmOpen(false)}
         >
-          <form action="/api/auth/signout" method="post">
-            <button type="submit" className="btn-primary">
-              Uitloggen
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="btn-primary"
+          >
+            Uitloggen
+          </button>
         </ConfirmDialog>
       ) : null}
     </>

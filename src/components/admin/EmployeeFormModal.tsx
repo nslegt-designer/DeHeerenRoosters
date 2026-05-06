@@ -40,9 +40,7 @@ export function EmployeeFormModal({
     setError(null);
     setSaving(true);
 
-    const body = isEdit
-      ? { name, is_admin: isAdmin, color }
-      : { name, email, is_admin: isAdmin, color };
+    const body = { name, email, is_admin: isAdmin, color };
 
     const url = isEdit ? `/api/employees/${employee!.id}` : "/api/employees";
     const res = await fetch(url, {
@@ -89,16 +87,9 @@ export function EmployeeFormModal({
             onChange={(e) => setEmail(e.target.value)}
             required
             type="email"
-            disabled={isEdit}
-            className="input-dark disabled:opacity-60"
+            className="input-dark"
             placeholder="naam@gmail.com"
           />
-          {isEdit ? (
-            <p className="mt-1.5 text-xs text-[color:var(--clr-text-muted)]">
-              E-mail kan niet worden gewijzigd — maak eventueel een nieuwe
-              medewerker aan.
-            </p>
-          ) : null}
         </div>
 
         <div>
