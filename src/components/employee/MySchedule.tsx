@@ -12,6 +12,7 @@ import type { PartyDisplay } from "@/lib/parties";
 import type { CalendarEvent } from "@/lib/google-calendar";
 import { DayExtras } from "@/components/schedule/DayExtras";
 import { colorStyles } from "@/lib/palette";
+import { compareEmployees } from "@/lib/employee-order";
 import {
   DAYS_NL_LONG,
   defaultCloseTime,
@@ -300,21 +301,53 @@ export function MySchedule({
                 />
 
                 {myShift ? (
-                  <div className="mt-4 rounded-2xl bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)] px-4 py-3">
-                    <p className="text-[10px] uppercase tracking-widest opacity-80">
-                      Jij werkt
-                    </p>
-                    <p className="mt-1 text-lg font-medium tabular-nums">
-                      {myShift.is_day_off
-                        ? "Vrij"
-                        : `${formatTime(myShift.start_time)} – ${formatEndTime(myShift.end_time)}`}
-                    </p>
-                    {myShift.notes ? (
-                      <p className="mt-0.5 text-xs opacity-80">
-                        {myShift.notes}
+                  <>
+                    <div className="mt-4 rounded-2xl bg-[color:var(--clr-accent)] text-[color:var(--clr-accent-fg)] px-4 py-3">
+                      <p className="text-[10px] uppercase tracking-widest opacity-80">
+                        Jij werkt
                       </p>
-                    ) : null}
-                  </div>
+                      <p className="mt-1 text-lg font-medium tabular-nums">
+                        {myShift.is_day_off
+                          ? "Vrij"
+                          : `${formatTime(myShift.start_time)} – ${formatEndTime(myShift.end_time)}`}
+                      </p>
+                      {myShift.notes ? (
+                        <p className="mt-0.5 text-xs opacity-80">
+                          {myShift.notes}
+                        </p>
+                      ) : null}
+                    </div>
+                    {(() => {
+                      if (myShift.is_day_off || !myShift.start_time) return null;
+                      const fallbackEnd =
+                        override?.custom_close_time ??
+                        defaultCloseTime(dow) ??
+                        "23:00";
+                      const myEnd = myShift.end_time ?? fallbackEnd;
+                      const overlapping = otherShifts
+                        .filter((s) => {
+                          if (!s.start_time) return false;
+                          const theirEnd = s.end_time ?? fallbackEnd;
+                          return shiftsOverlap(
+                            myShift.start_time!,
+                            myEnd,
+                            s.start_time,
+                            theirEnd,
+                          );
+                        })
+                        .map((s) => employeesById.get(s.employee_id))
+                        .filter((e): e is Employee => Boolean(e))
+                        .sort(compareEmployees)
+                        .map((e) => e.name.split(/\s+/)[0]);
+                      if (overlapping.length === 0) return null;
+                      return (
+                        <p className="mt-2 text-sm text-[color:var(--clr-text-muted)]">
+                          Je werkt tijdens je shift met{" "}
+                          {formatNamesNL(overlapping)}.
+                        </p>
+                      );
+                    })()}
+                  </>
                 ) : !isClosed ? (
                   <p className="mt-4 text-sm text-[color:var(--clr-text-muted)]">
                     Je werkt deze dag niet
@@ -366,6 +399,39 @@ export function MySchedule({
       </div>
     </main>
   );
+}
+
+function toMin(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + (m || 0);
+}
+
+// Bepaal of twee shifts elkaar overlappen. Een shift die over middernacht
+// loopt (eind <= start) wordt 24u doorgeschoven.
+function shiftsOverlap(
+  aStart: string,
+  aEnd: string,
+  bStart: string,
+  bEnd: string,
+): boolean {
+  let as = toMin(aStart);
+  let ae = toMin(aEnd);
+  if (ae <= as) ae += 24 * 60;
+  let bs = toMin(bStart);
+  let be = toMin(bEnd);
+  if (be <= bs) be += 24 * 60;
+  // Twee intervallen overlappen niet als de een geheel vóór de ander ligt.
+  // We schuiven het b-interval ±24u om wrap-cases te dekken.
+  for (const offset of [-24 * 60, 0, 24 * 60]) {
+    if (as < be + offset && bs + offset < ae) return true;
+  }
+  return false;
+}
+
+function formatNamesNL(names: string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(", ")} en ${names[names.length - 1]}`;
 }
 
 function EmptyState() {
