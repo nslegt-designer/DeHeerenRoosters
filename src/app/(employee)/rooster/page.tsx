@@ -11,6 +11,7 @@ import type {
   DayOverride,
 } from "@/types/database";
 import { toISODate, weekStart } from "@/lib/schedule-utils";
+import { sortEmployees } from "@/lib/employee-order";
 
 export const dynamic = "force-dynamic";
 
@@ -62,14 +63,13 @@ export default async function MyRoosterPage() {
         .from("rooster_employees")
         .select("*")
         .eq("is_active", true)
-        .order("name", { ascending: true })
         .returns<Employee[]>(),
       getPartiesInRange(fromIso, toIso),
       getCalendarEvents(fromIso, toIso),
     ]);
     shifts = sRes.data ?? [];
     overrides = oRes.data ?? [];
-    employees = eRes.data ?? [];
+    employees = sortEmployees(eRes.data ?? []);
     parties = pRes;
     events = cRes;
   }

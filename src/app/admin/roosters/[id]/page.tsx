@@ -4,6 +4,7 @@ import { ScheduleEditor } from "@/components/admin/ScheduleEditor";
 import { getPartiesInRange } from "@/lib/parties";
 import { getCalendarEvents } from "@/lib/google-calendar";
 import { toISODate } from "@/lib/schedule-utils";
+import { sortEmployees } from "@/lib/employee-order";
 import type {
   Schedule,
   Shift,
@@ -103,7 +104,6 @@ export default async function SchedulePage({
       .from("rooster_employees")
       .select("*")
       .eq("is_active", true)
-      .order("name", { ascending: true })
       .returns<Employee[]>(),
   ]);
 
@@ -114,7 +114,7 @@ export default async function SchedulePage({
       initialOverrides={center.overrides}
       parties={center.parties}
       events={center.events}
-      employees={employeesRes.data ?? []}
+      employees={sortEmployees(employeesRes.data ?? [])}
       prevWeek={prev}
       nextWeek={next}
     />
