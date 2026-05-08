@@ -58,7 +58,9 @@ export async function GET(req: Request) {
     shifts.map((s) =>
       sendPushTo([s.employee_id], {
         title: "Vandaag werk je",
-        body: `Je shift start om ${formatTime(s.start_time)} — tot ${formatEndTime(s.end_time)}`,
+        body: `Je shift start om ${formatTime(s.start_time)} — ${
+          s.end_time ? `tot ${formatEndTime(s.end_time)}` : "tot sluit"
+        }`,
         url: "/rooster",
       }).catch(() => {}),
     ),
