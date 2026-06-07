@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Trash2,
   UserPlus,
+  CalendarX,
 } from "lucide-react";
 import type { DayOverride, Employee } from "@/types/database";
 
@@ -20,6 +21,7 @@ type Props = {
   refilling: boolean;
   addableEmployees: Employee[];
   onAddEmployee: (id: string) => void;
+  onCloseWeek: () => Promise<void> | void;
 };
 
 export function ScheduleActionsMenu({
@@ -31,6 +33,7 @@ export function ScheduleActionsMenu({
   refilling,
   addableEmployees,
   onAddEmployee,
+  onCloseWeek,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -64,6 +67,17 @@ export function ScheduleActionsMenu({
     }
     router.refresh();
     setOpen(false);
+  }
+
+  async function handleCloseWeekClick() {
+    if (
+      !confirm(
+        "Hele week sluiten? Alle shifts en bestaande dag-instellingen worden vervangen door 'gesloten'.",
+      )
+    )
+      return;
+    setOpen(false);
+    await onCloseWeek();
   }
 
   async function handleRefillClick() {
@@ -135,6 +149,12 @@ export function ScheduleActionsMenu({
                   sub="Reset naar standaardrooster uit vaste patronen"
                   onClick={handleRefillClick}
                   disabled={refilling}
+                />
+                <MenuItem
+                  icon={<CalendarX className="h-4 w-4" />}
+                  label="Hele week sluiten"
+                  sub="Geen shifts, alle dagen gesloten (bijv. vakantieweek)"
+                  onClick={handleCloseWeekClick}
                 />
                 <MenuItem
                   icon={<Trash2 className="h-4 w-4" />}

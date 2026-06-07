@@ -238,6 +238,19 @@ export function ScheduleEditor({
     return m;
   }, [events]);
 
+  async function handleCloseWeek() {
+    const res = await fetch(`/api/schedules/${schedule.id}/close-week`, {
+      method: "POST",
+    });
+    if (!res.ok) {
+      alert("Sluiten mislukt");
+      return;
+    }
+    const { overrides: fresh } = await res.json();
+    setShifts([]);
+    setOverrides(fresh ?? []);
+  }
+
   async function handleRefill() {
     setRefilling(true);
     const res = await fetch(`/api/schedules/${schedule.id}/refill`, {
@@ -409,6 +422,7 @@ export function ScheduleEditor({
                     refilling={refilling}
                     addableEmployees={hiddenEmployees}
                     onAddEmployee={addEmployeeToWeek}
+                    onCloseWeek={handleCloseWeek}
                   />
                   {schedule.status === "draft" ? (
                     <button
