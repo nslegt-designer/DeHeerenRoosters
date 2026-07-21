@@ -77,7 +77,7 @@ export default async function AdminDashboard() {
       .select("*")
       .gte("week_start", todayMonday)
       .order("week_start", { ascending: true })
-      .limit(8)
+      .limit(26)
       .returns<Schedule[]>(),
     db
       .from("rooster_employees")
@@ -132,7 +132,18 @@ export default async function AdminDashboard() {
   for (const s of nearbySchedules.data ?? []) {
     schedulesByWeek.set(s.week_start, s);
   }
-  const upcomingStrip = Array.from({ length: 5 }, (_, i) => {
+  // Toon minimaal 5 weken; strek uit tot voorbij de laatste bestaande week
+  // zodat alle ingevulde roosters (published + draft) zichtbaar zijn.
+  const lastScheduleIso = (nearbySchedules.data ?? []).at(-1)?.week_start;
+  const weeksToLast = lastScheduleIso
+    ? Math.round(
+        (new Date(`${lastScheduleIso}T00:00:00`).getTime() -
+          mondayDate.getTime()) /
+          (7 * 86400000),
+      )
+    : 0;
+  const stripLength = Math.max(5, weeksToLast + 2);
+  const upcomingStrip = Array.from({ length: stripLength }, (_, i) => {
     const d = new Date(mondayDate);
     d.setDate(d.getDate() + i * 7);
     const iso = toISODate(d);
