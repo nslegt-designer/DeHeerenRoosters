@@ -21,7 +21,7 @@ export default async function MyRoosterPage() {
 
   const admin = supabaseAdmin();
 
-  // Haal de lopende + eerstvolgende gepubliceerde weken op (max 4).
+  // Haal de lopende + eerstvolgende gepubliceerde weken op (max 12).
   const todayMonday = toISODate(weekStart(new Date()));
 
   const schedulesRes = await admin
@@ -30,7 +30,7 @@ export default async function MyRoosterPage() {
     .eq("status", "published")
     .gte("week_start", todayMonday)
     .order("week_start", { ascending: true })
-    .limit(4)
+    .limit(12)
     .returns<Schedule[]>();
 
   const schedules = schedulesRes.data ?? [];
