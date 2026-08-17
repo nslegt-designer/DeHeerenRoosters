@@ -63,9 +63,26 @@ export function AanvragenClient({
     }
   }
 
+  const todayIso = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Amsterdam",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  // Ruilverzoeken met een shift die al voorbij is, verbergen we — de
+  // aanvraag is niet meer relevant, ongeacht status.
+  const visibleSwap = swap.filter((r) => {
+    const s = shiftsById.get(r.requester_shift_id);
+    if (!s) return true;
+    return s.date >= todayIso;
+  });
+
   const pendingLeave = leave.filter((r) => r.status === "pending");
-  const pendingSwap = swap.filter((r) => r.status === "pending_admin");
-  const awaitingTarget = swap.filter((r) => r.status === "pending_target");
+  const pendingSwap = visibleSwap.filter((r) => r.status === "pending_admin");
+  const awaitingTarget = visibleSwap.filter(
+    (r) => r.status === "pending_target",
+  );
 
   return (
     <main className="mx-auto max-w-5xl px-5 md:px-10 py-8 md:py-12 space-y-12">
@@ -145,13 +162,13 @@ export function AanvragenClient({
           ) : null}
         </h2>
 
-        {swap.length === 0 ? (
+        {visibleSwap.length === 0 ? (
           <p className="mt-3 text-sm text-[color:var(--clr-text-muted)]">
             Geen ruilverzoeken.
           </p>
         ) : (
           <ul className="mt-4 space-y-2">
-            {swap.map((r) => {
+            {visibleSwap.map((r) => {
               const requester = employeesById.get(r.requester_id);
               const target = employeesById.get(r.target_id);
               const rShift = shiftsById.get(r.requester_shift_id);
