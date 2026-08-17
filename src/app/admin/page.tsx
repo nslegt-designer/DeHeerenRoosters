@@ -28,6 +28,7 @@ import {
   buildDisplayNames,
 } from "@/lib/schedule-utils";
 import { getPartiesInRange } from "@/lib/parties";
+import { getPendingCounts } from "@/lib/pending-counts";
 
 export const dynamic = "force-dynamic";
 
@@ -53,8 +54,7 @@ export default async function AdminDashboard() {
     upcomingDraft,
     nearbySchedules,
     employeeCount,
-    leavePending,
-    swapPending,
+    pending,
     parties,
     allEmployees,
     allPatterns,
@@ -83,14 +83,7 @@ export default async function AdminDashboard() {
       .from("rooster_employees")
       .select("*", { count: "exact", head: true })
       .eq("is_active", true),
-    db
-      .from("rooster_leave_requests")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending"),
-    db
-      .from("rooster_swap_requests")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending_admin"),
+    getPendingCounts(),
     getPartiesInRange(todayIso, sevenIso),
     db
       .from("rooster_employees")
@@ -105,7 +98,7 @@ export default async function AdminDashboard() {
       .returns<Pick<DefaultPattern, "employee_id">[]>(),
   ]);
 
-  const pendingRequests = (leavePending.count ?? 0) + (swapPending.count ?? 0);
+  const pendingRequests = pending.total;
 
   // Shifts + overrides deze week (alleen als rooster bestaat).
   let currentShifts: Shift[] = [];
