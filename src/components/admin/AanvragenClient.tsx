@@ -100,6 +100,9 @@ export function AanvragenClient({
                       <p className="text-xs text-[color:var(--clr-text-muted)] tabular-nums">
                         {formatLeaveRange(r.start_date, r.end_date)}
                       </p>
+                      <p className="mt-0.5 text-[11px] text-[color:var(--clr-text-muted)] tabular-nums">
+                        Aangevraagd {formatSubmittedAt(r.created_at)}
+                      </p>
                       {r.notes ? (
                         <p className="mt-1 text-xs italic text-[color:var(--clr-text-muted)] whitespace-pre-wrap">
                           {r.notes}
@@ -172,6 +175,9 @@ export function AanvragenClient({
                           {formatEndTime(rShift.end_time)}
                         </p>
                       ) : null}
+                      <p className="mt-0.5 text-[11px] text-[color:var(--clr-text-muted)] tabular-nums">
+                        Aangevraagd {formatSubmittedAt(r.created_at)}
+                      </p>
                     </div>
                     {r.status === "pending_admin" ? (
                       <div className="flex gap-2">
@@ -201,6 +207,23 @@ export function AanvragenClient({
       </section>
     </main>
   );
+}
+
+function formatSubmittedAt(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const date = d.toLocaleDateString("nl-NL", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: sameYear ? undefined : "numeric",
+  });
+  const time = d.toLocaleTimeString("nl-NL", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${date} · ${time}`;
 }
 
 function formatLeaveRange(start: string, end: string): string {
