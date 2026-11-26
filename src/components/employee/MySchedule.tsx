@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarX, Users } from "lucide-react";
+import { BellRing, CalendarX, Users, X } from "lucide-react";
 import type {
   Schedule,
   Shift,
   Employee,
   DayOverride,
+  ShiftChangeRow,
 } from "@/types/database";
+import { describeChange, formatSlot, type ShiftChange } from "@/lib/schedule-changes";
 import type { PartyDisplay } from "@/lib/parties";
 import type { CalendarEvent } from "@/lib/google-calendar";
 import { DayExtras } from "@/components/schedule/DayExtras";
@@ -24,6 +26,7 @@ import {
 } from "@/lib/schedule-utils";
 
 type Props = {
+  recentChanges: ShiftChangeRow[];
   myEmployeeId: string;
   schedules: Schedule[];
   shifts: Shift[];
@@ -34,6 +37,7 @@ type Props = {
 };
 
 export function MySchedule({
+  recentChanges,
   myEmployeeId,
   schedules,
   shifts,
@@ -49,6 +53,30 @@ export function MySchedule({
   }, [employees]);
 
   const me = employeesById.get(myEmployeeId);
+
+  const changeByDate = useMemo(() => {
+    const m = new Map<string, ShiftChange>();
+    for (const c of recentChanges) m.set(c.date, rowToChange(c));
+    return m;
+  }, [recentChanges]);
+
+  // "Gezien" onthouden per toestel; nieuwere meldingen tonen de kaart opnieuw.
+  const latestChangeAt = recentChanges[0]?.notified_at ?? null;
+  const [changesDismissed, setChangesDismissed] = useState(true);
+  useEffect(() => {
+    if (!latestChangeAt) return;
+    let seenAt: string | null = null;
+    try {
+      seenAt = localStorage.getItem("rooster-changes-seen");
+    } catch {}
+    setChangesDismissed(seenAt !== null && seenAt >= latestChangeAt);
+  }, [latestChangeAt]);
+  function dismissChanges() {
+    setChangesDismissed(true);
+    try {
+      if (latestChangeAt) localStorage.setItem("rooster-changes-seen", latestChangeAt);
+    } catch {}
+  }
   const todayIso = toISODate(new Date());
 
   const days = useMemo(() => {
@@ -197,6 +225,37 @@ export function MySchedule({
         </h1>
       </div>
 
+      {recentChanges.length > 0 && !changesDismissed ? (
+        <section className="card mt-5 p-5" aria-label="Wijzigingen in je rooster">
+          <div className="flex items-start justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <BellRing className="h-4 w-4 text-[color:var(--clr-accent)]" />
+              Je rooster is gewijzigd
+            </p>
+            <button
+              type="button"
+              onClick={dismissChanges}
+              aria-label="Melding sluiten"
+              className="-m-1 rounded-full p-1 text-[color:var(--clr-text-muted)] hover:text-[color:var(--clr-text)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <ul className="mt-2 space-y-1">
+            {[...changeByDate.values()]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((c) => (
+                <li
+                  key={c.date}
+                  className="text-sm text-[color:var(--clr-text-muted)] tabular-nums first-letter:uppercase"
+                >
+                  {describeChange(c)}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
+
       {schedules.length > 0 ? (
         <SegmentedControl
           value={filter}
@@ -316,6 +375,12 @@ export function MySchedule({
                           {myShift.notes}
                         </p>
                       ) : null}
+                      {changeByDate.get(iso) ? (
+                        <p className="mt-1 text-xs opacity-80 tabular-nums">
+                          Gewijzigd · was{" "}
+                          {formatSlot(changeByDate.get(iso)!.before)}
+                        </p>
+                      ) : null}
                     </div>
                     {(() => {
                       if (myShift.is_day_off || !myShift.start_time) return null;
@@ -351,6 +416,9 @@ export function MySchedule({
                 ) : !isClosed ? (
                   <p className="mt-4 text-sm text-[color:var(--clr-text-muted)]">
                     Je werkt deze dag niet
+                    {changeByDate.get(iso)?.before
+                      ? ` · gewijzigd, was ${formatSlot(changeByDate.get(iso)!.before)}`
+                      : null}
                   </p>
                 ) : null}
 
@@ -399,6 +467,15 @@ export function MySchedule({
       </div>
     </main>
   );
+}
+
+function rowToChange(c: ShiftChangeRow): ShiftChange {
+  return {
+    employee_id: c.employee_id,
+    date: c.date,
+    before: c.was_working ? { start: c.old_start, end: c.old_end } : null,
+    after: c.is_working ? { start: c.new_start, end: c.new_end } : null,
+  };
 }
 
 function toMin(t: string): number {

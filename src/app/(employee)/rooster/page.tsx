@@ -9,6 +9,7 @@ import type {
   Shift,
   Employee,
   DayOverride,
+  ShiftChangeRow,
 } from "@/types/database";
 import { toISODate, weekStart } from "@/lib/schedule-utils";
 import { sortEmployees } from "@/lib/employee-order";
@@ -74,8 +75,28 @@ export default async function MyRoosterPage() {
     events = cRes;
   }
 
+  // Gemelde wijzigingen van de afgelopen week voor diensten die nog komen.
+  const since = new Date();
+  since.setDate(since.getDate() - 7);
+  const changesRes = await admin
+    .from("rooster_shift_changes")
+    .select("*")
+    .eq("employee_id", session.user.employeeId)
+    .gte("notified_at", since.toISOString())
+    .gte("date", toISODate(new Date()))
+    .order("notified_at", { ascending: false })
+    .returns<ShiftChangeRow[]>();
+  // Per datum alleen de laatste melding.
+  const seen = new Set<string>();
+  const recentChanges = (changesRes.data ?? []).filter((c) => {
+    if (seen.has(c.date)) return false;
+    seen.add(c.date);
+    return true;
+  });
+
   return (
     <MySchedule
+      recentChanges={recentChanges}
       myEmployeeId={session.user.employeeId}
       schedules={schedules}
       shifts={shifts}

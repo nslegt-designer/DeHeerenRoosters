@@ -1,3 +1,5 @@
+import type { SnapshotEntry } from "@/lib/schedule-changes";
+
 // Type-definities voor de `rooster_*` tabellen in Supabase.
 // Manueel onderhouden — genereer later evt. opnieuw met `supabase gen types`.
 
@@ -36,6 +38,7 @@ export interface Schedule {
   week_start: string; // ISO date (maandag)
   status: ScheduleStatus;
   published_at: string | null;
+  notified_snapshot: SnapshotEntry[] | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -101,6 +104,20 @@ export interface EventKeyword {
   created_at: string;
 }
 
+export interface ShiftChangeRow {
+  id: string;
+  schedule_id: string;
+  employee_id: string;
+  date: string;
+  was_working: boolean;
+  old_start: string | null;
+  old_end: string | null;
+  is_working: boolean;
+  new_start: string | null;
+  new_end: string | null;
+  notified_at: string;
+}
+
 export interface PushSubscription {
   id: string;
   employee_id: string;
@@ -147,6 +164,7 @@ export interface Database {
       rooster_swap_requests: Row<SwapRequest>;
       rooster_event_keywords: Row<EventKeyword>;
       rooster_push_subscriptions: Row<PushSubscription>;
+      rooster_shift_changes: Row<ShiftChangeRow>;
       private_event_requests: Row<PrivateEventRequest>;
     };
     Views: Record<string, never>;

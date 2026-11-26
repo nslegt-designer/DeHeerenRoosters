@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendPushToAllActive } from "@/lib/push";
-import type { Schedule } from "@/types/database";
+import { snapshotFromShifts } from "@/lib/schedule-changes";
+import type { Schedule, Shift } from "@/types/database";
 
 export async function POST(
   _req: Request,
@@ -15,9 +16,26 @@ export async function POST(
   }
 
   const { id } = await params;
-  const { data, error } = await supabaseAdmin()
+  const db = supabaseAdmin();
+
+  // Stand bij publiceren = wat medewerkers nu te zien krijgen. Latere
+  // wijzigingen worden hiertegen afgezet (zie notify-changes).
+  const shiftsRes = await db
+    .from("rooster_shifts")
+    .select("*")
+    .eq("schedule_id", id)
+    .returns<Shift[]>();
+  if (shiftsRes.error) {
+    return NextResponse.json({ error: shiftsRes.error.message }, { status: 500 });
+  }
+
+  const { data, error } = await db
     .from("rooster_schedules")
-    .update({ status: "published", published_at: new Date().toISOString() })
+    .update({
+      status: "published",
+      published_at: new Date().toISOString(),
+      notified_snapshot: snapshotFromShifts(shiftsRes.data ?? []),
+    })
     .eq("id", id)
     .select("*")
     .single<Schedule>();

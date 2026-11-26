@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendPushTo } from "@/lib/push";
-import type { SwapRequest, Shift } from "@/types/database";
+import { acceptIntoSnapshot } from "@/lib/schedule-changes";
+import type { SwapRequest, Shift, Schedule } from "@/types/database";
 
 // Admin (Suzan) keurt definitief goed of wijst af.
 // Bij approved: wissel employee_id van requester_shift en target_shift (indien aanwezig).
@@ -63,6 +64,49 @@ export async function PATCH(
         .from("rooster_shifts")
         .update({ employee_id: swap.requester_id })
         .eq("id", swap.target_shift_id);
+    }
+
+    // De ruil wordt al gemeld via de push hieronder; neem hem direct op in
+    // de gemelde stand zodat hij niet als openstaande wijziging verschijnt.
+    const tShift = swap.target_shift_id
+      ? (
+          await db
+            .from("rooster_shifts")
+            .select("*")
+            .eq("id", swap.target_shift_id)
+            .maybeSingle<Shift>()
+        ).data
+      : null;
+    const touched = [rShift.data, tShift].filter((s): s is Shift => Boolean(s));
+    const scheduleIds = [...new Set(touched.map((s) => s.schedule_id))];
+    for (const scheduleId of scheduleIds) {
+      const sched = await db
+        .from("rooster_schedules")
+        .select("*")
+        .eq("id", scheduleId)
+        .maybeSingle<Schedule>();
+      if (!sched.data?.notified_snapshot) continue;
+      const shifts = await db
+        .from("rooster_shifts")
+        .select("*")
+        .eq("schedule_id", scheduleId)
+        .returns<Shift[]>();
+      const pairs = touched
+        .filter((s) => s.schedule_id === scheduleId)
+        .flatMap((s) => [
+          { employee_id: swap.requester_id, date: s.date },
+          { employee_id: swap.target_id, date: s.date },
+        ]);
+      await db
+        .from("rooster_schedules")
+        .update({
+          notified_snapshot: acceptIntoSnapshot(
+            sched.data.notified_snapshot,
+            shifts.data ?? [],
+            pairs,
+          ),
+        })
+        .eq("id", scheduleId);
     }
   }
 

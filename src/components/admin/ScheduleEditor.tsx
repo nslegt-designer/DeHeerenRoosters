@@ -39,6 +39,8 @@ import { Printer } from "lucide-react";
 import { isOpenDay } from "@/lib/schedule-utils";
 import { colorStyles } from "@/lib/palette";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { PendingChangesBanner } from "./PendingChangesBanner";
+import { diffSnapshot, type SnapshotEntry } from "@/lib/schedule-changes";
 
 type WeekBundle = {
   schedule: Schedule;
@@ -82,6 +84,8 @@ export function ScheduleEditor({
   const [publishing, setPublishing] = useState(false);
   const [refilling, setRefilling] = useState(false);
   const [sliding, setSliding] = useState<"prev" | "next" | null>(null);
+  // Na "Medewerkers informeren" geldt de teruggegeven stand als gemeld.
+  const [sentSnapshot, setSentSnapshot] = useState<SnapshotEntry[] | null>(null);
 
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -192,6 +196,15 @@ export function ScheduleEditor({
     for (const e of employees) m.set(e.id, e);
     return m;
   }, [employees]);
+
+  const notifiedSnapshot = sentSnapshot ?? schedule.notified_snapshot;
+  const pendingChanges = useMemo(
+    () =>
+      schedule.status === "published" && notifiedSnapshot
+        ? diffSnapshot(notifiedSnapshot, shifts)
+        : [],
+    [schedule.status, notifiedSnapshot, shifts],
+  );
 
   const days = useMemo(() => {
     const start = new Date(`${schedule.week_start}T00:00:00`);
@@ -311,6 +324,15 @@ export function ScheduleEditor({
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="mx-auto max-w-5xl px-5 mt-6 empty:hidden md:px-0 md:w-[min(64rem,calc(100vw-18rem))]">
+        <PendingChangesBanner
+          scheduleId={schedule.id}
+          changes={pendingChanges}
+          employeesById={employeesById}
+          onNotified={setSentSnapshot}
+        />
       </div>
 
       {/* De actie-knoppen zitten nu in de header van de center-kaart zodat
