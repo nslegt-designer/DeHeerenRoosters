@@ -608,9 +608,13 @@ function WeekChip({
 }) {
   const end = new Date(item.weekStart);
   end.setDate(end.getDate() + 6);
-  const label = `${item.weekStart.getDate()} – ${end.getDate()} ${item.weekStart
-    .toLocaleDateString("nl-NL", { month: "short" })
-    .replace(".", "")}`;
+  const month = (d: Date) =>
+    d.toLocaleDateString("nl-NL", { month: "short" }).replace(".", "");
+  // Week over een maandgrens: "30 nov – 6 dec", anders "23 – 29 nov".
+  const label =
+    item.weekStart.getMonth() === end.getMonth()
+      ? `${item.weekStart.getDate()} – ${end.getDate()} ${month(end)}`
+      : `${item.weekStart.getDate()} ${month(item.weekStart)} – ${end.getDate()} ${month(end)}`;
 
   let status: "published" | "draft" | "empty" = "empty";
   if (item.schedule?.status === "published") status = "published";
